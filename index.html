@@ -1,0 +1,402 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DSSSB Jail Warder (15/25) — Live Rank Leaderboard</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { background-color: #0b0f19; color: #f3f4f6; font-family: system-ui, -apple-system, sans-serif; padding-bottom: 48px; }
+    header { background-color: #111625; border-bottom: 1px solid #1f2942; position: sticky; top: 0; z-index: 20; }
+    .container { max-width: 768px; margin: 0 auto; padding: 0 16px; }
+    .header-inner { display: flex; align-items: center; justify-content: space-between; padding: 16px 0; }
+    h1 { font-size: 18px; font-weight: 700; color: #ffffff; }
+    .subtitle { font-size: 12px; color: #818cf8; margin-top: 2px; }
+    .badge { background: rgba(79, 70, 229, 0.2); color: #a5b4fc; border: 1px solid rgba(99, 102, 241, 0.3); font-size: 12px; font-weight: 600; padding: 4px 12px; border-radius: 9999px; }
+    .card { background-color: #13192b; border: 1px solid #1f2942; border-radius: 16px; padding: 20px; margin-top: 24px; box-shadow: 0 10px 25px rgba(0,0,0,0.4); }
+    .card-header { display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid #1f2942; padding-bottom: 12px; margin-bottom: 16px; }
+    .card-title { font-size: 13px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; color: #d1d5db; }
+    .auto-tag { font-size: 11px; color: #34d399; background: rgba(6, 78, 59, 0.5); padding: 2px 8px; border-radius: 4px; border: 1px solid rgba(16, 185, 129, 0.3); }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+    @media (max-width: 600px) { .grid-2 { grid-template-columns: 1fr; } }
+    .field { margin-bottom: 14px; }
+    label { display: block; font-size: 12px; font-weight: 500; color: #d1d5db; margin-bottom: 6px; }
+    input, select { width: 100%; background-color: #0d1220; border: 1px solid #283452; color: #ffffff; border-radius: 10px; padding: 10px 14px; font-size: 14px; }
+    input:focus, select:focus { outline: none; border-color: #6366f1; }
+    .btn-primary { width: 100%; background: linear-gradient(to right, #4f46e5, #9333ea); color: #ffffff; font-weight: 600; padding: 12px; border: none; border-radius: 10px; font-size: 14px; cursor: pointer; }
+    .btn-primary:disabled { opacity: 0.6; }
+    .my-rank-box { margin-top: 16px; padding: 16px; border-radius: 12px; background: rgba(30, 27, 75, 0.5); border: 1px solid rgba(99, 102, 241, 0.4); }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; text-align: center; margin-top: 8px; }
+    .stat-box { background: #0d1220; padding: 10px; border-radius: 8px; border: 1px solid #1f2942; }
+    .lb-top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 16px; }
+    .controls { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .controls select, .controls input { width: auto; padding: 6px 10px; font-size: 12px; }
+    .btn-refresh { background: #1f2937; color: #a5b4fc; border: 1px solid #374151; padding: 4px 10px; border-radius: 6px; font-size: 12px; cursor: pointer; }
+    .btn-csv { background: #059669; color: #ffffff; border: none; padding: 6px 12px; border-radius: 8px; font-size: 12px; font-weight: 600; cursor: pointer; }
+    .btn-del { background: rgba(225, 29, 72, 0.2); color: #fb7185; border: 1px solid rgba(244, 63, 94, 0.4); padding: 4px 8px; border-radius: 6px; font-size: 11px; cursor: pointer; }
+    .stats-bar { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 16px; text-align: center; }
+    .stat-label { color: #9ca3af; font-size: 10px; display: block; margin-bottom: 2px; }
+    .stat-val { font-size: 14px; font-weight: 700; }
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; text-align: left; }
+    th { border-bottom: 1px solid #1f2942; padding: 10px 8px; font-size: 11px; text-transform: uppercase; color: #9ca3af; }
+    td { border-bottom: 1px solid rgba(31, 41, 66, 0.6); padding: 12px 8px; font-size: 13px; }
+    .me-row { background: rgba(49, 46, 129, 0.35); }
+    .hidden { display: none !important; }
+    .status-msg { padding: 16px; text-align: center; font-size: 13px; color: #9ca3af; }
+    .err-msg { color: #fb7185; background: rgba(136, 19, 55, 0.25); border-radius: 8px; padding: 12px; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="container header-inner">
+      <div>
+        <h1>DSSSB Jail Warder (15/25)</h1>
+        <div class="subtitle">Live Overall & Category Rank Leaderboard</div>
+      </div>
+      <span id="totalBadge" class="badge">Loading...</span>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="card">
+      <div class="card-header">
+        <span class="card-title">Add / Update Your Score</span>
+        <span class="auto-tag">Auto-Update</span>
+      </div>
+      <form id="scoreForm">
+        <div class="grid-2">
+          <div class="field">
+            <label>Category *</label>
+            <select id="category" required>
+              <option value="UR">UR (General)</option>
+              <option value="EWS">EWS</option>
+              <option value="OBC">OBC (Delhi)</option>
+              <option value="SC">SC</option>
+              <option value="ST">ST</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>Sub-Category</label>
+            <select id="subCategory">
+              <option value="None">None</option>
+              <option value="Sports Person">Sports Person</option>
+              <option value="Ex-Serviceman">Ex-Serviceman (ExSM)</option>
+            </select>
+          </div>
+        </div>
+        <div class="field">
+          <label>Candidate Name *</label>
+          <input type="text" id="name" required placeholder="e.g. Amit Kumar" />
+        </div>
+        <div class="field">
+          <label>Normalized Marks (Out of 200) *</label>
+          <input type="number" step="0.01" min="60" max="200" id="marks" required placeholder="e.g. 166.25" />
+        </div>
+        <button type="submit" id="submitBtn" class="btn-primary">Add / Update My Score</button>
+      </form>
+
+      <div id="myRankBox" class="my-rank-box hidden">
+        <div style="font-size:12px; color:#a5b4fc; font-weight:500;">Aapki Current Live Rank:</div>
+        <div class="grid-3">
+          <div class="stat-box"><div id="myOverallRank" style="font-size:18px; font-weight:700; color:#fff;">#-</div><div style="font-size:11px; color:#9ca3af;">Overall Rank</div></div>
+          <div class="stat-box"><div id="myCatRank" style="font-size:18px; font-weight:700; color:#34d399;">#-</div><div id="myCatLabel" style="font-size:11px; color:#9ca3af;">Category Rank</div></div>
+          <div class="stat-box"><div id="myScoreDisplay" style="font-size:18px; font-weight:700; color:#fbbf24;">-</div><div style="font-size:11px; color:#9ca3af;">Marks</div></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="lb-top">
+        <div>
+          <div style="font-size:16px; font-weight:700; color:#fff; display:flex; align-items:center; gap:8px;">
+            <span>Jail Warder Live Leaderboard</span>
+            <button type="button" id="refreshBtn" class="btn-refresh">↻ Refresh</button>
+          </div>
+          <div style="font-size:12px; color:#9ca3af; margin-top:2px;">Overall Rank aur Category Rank dono live calculate hote hain.</div>
+        </div>
+        <div class="controls">
+          <button type="button" id="downloadCsvBtn" class="btn-csv hidden">⬇ Download CSV</button>
+          <select id="filterCategory">
+            <option value="ALL">All Categories</option>
+            <option value="UR">UR</option><option value="EWS">EWS</option><option value="OBC">OBC</option><option value="SC">SC</option><option value="ST">ST</option>
+          </select>
+          <input type="text" id="searchInput" placeholder="Search Name..." style="width:140px;" />
+        </div>
+      </div>
+
+      <div class="stats-bar">
+        <div class="stat-box"><span class="stat-label">165+ Marks</span><span id="stat165" class="stat-val" style="color:#34d399;">0</span></div>
+        <div class="stat-box"><span class="stat-label">160+ Marks</span><span id="stat160" class="stat-val" style="color:#818cf8;">0</span></div>
+        <div class="stat-box"><span class="stat-label">150+ Marks</span><span id="stat150" class="stat-val" style="color:#fbbf24;">0</span></div>
+        <div class="stat-box"><span class="stat-label">Highest</span><span id="statMax" class="stat-val" style="color:#fb7185;">0</span></div>
+      </div>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Rank</th>
+              <th>Cat Rank</th>
+              <th>Candidate</th>
+              <th>Category</th>
+              <th style="text-align:right;">Marks</th>
+              <th id="adminActionHeader" class="hidden" style="text-align:right;">Action</th>
+            </tr>
+          </thead>
+          <tbody id="leaderboardBody">
+            <tr><td colspan="6" class="status-msg">Data load ho raha hai...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    var DB_HOST = ["dsssb-jail-warder", "-default-rtdb.", "firebaseio.com"].join("");
+    var DB_BASE = "https://" + DB_HOST + "/candidates";
+    var isAdmin = window.location.search.indexOf("admin=1") !== -1 || window.location.hash.indexOf("admin") !== -1;
+
+    if (isAdmin) {
+      document.getElementById("downloadCsvBtn").classList.remove("hidden");
+      document.getElementById("adminActionHeader").classList.remove("hidden");
+    }
+
+    var rawDbData = {};
+    var allCandidates = [];
+    var lastSubmittedKey = "";
+    try { lastSubmittedKey = localStorage.getItem("jw_last_key") || ""; } catch (e) {}
+
+    function normStr(s) {
+      return (s || "").toLowerCase().replace(/[^a-z0-9]/g, "");
+    }
+
+    function loadCandidates() {
+      var badge = document.getElementById("totalBadge");
+      badge.innerText = "Syncing...";
+      var xhr = new XMLHttpRequest();
+      xhr.open("GET", DB_BASE + ".json?t=" + new Date().getTime(), true);
+      xhr.timeout = 25000;
+      xhr.onreadystatechange = function () {
+        if (xhr.readyState === 4) {
+          if (xhr.status >= 200 && xhr.status < 300) {
+            try {
+              rawDbData = JSON.parse(xhr.responseText) || {};
+              processData();
+            } catch (parseErr) {
+              badge.innerText = "Parse Error";
+              document.getElementById("leaderboardBody").innerHTML = '<tr><td colspan="6" class="status-msg err-msg">JSON Parse Error: ' + parseErr.message + '</td></tr>';
+            }
+          } else {
+            badge.innerText = "Error " + xhr.status;
+            document.getElementById("leaderboardBody").innerHTML = '<tr><td colspan="6" class="status-msg err-msg">Database Error (HTTP ' + xhr.status + '). Internet ya Firebase Rules check karein.</td></tr>';
+          }
+        }
+      };
+      xhr.ontimeout = function () {
+        badge.innerText = "Timeout";
+        document.getElementById("leaderboardBody").innerHTML = '<tr><td colspan="6" class="status-msg err-msg">Network slow hai (Timeout). Upar Refresh button dabayein.</td></tr>';
+      };
+      xhr.onerror = function () {
+        badge.innerText = "Net Error";
+        document.getElementById("leaderboardBody").innerHTML = '<tr><td colspan="6" class="status-msg err-msg">Network Error: Firebase se connection nahi ho paya.</td></tr>';
+      };
+      xhr.send();
+    }
+
+    function processData() {
+      var dedupMap = {};
+      var keys = Object.keys(rawDbData);
+      for (var i = 0; i < keys.length; i++) {
+        var key = keys[i];
+        var val = rawDbData[key];
+        if (!val || typeof val.marks !== "number") continue;
+        var item = {
+          id: key,
+          name: val.name || "Unknown",
+          category: (val.category || "UR").toUpperCase(),
+          subCategory: val.subCategory || "None",
+          marks: val.marks,
+          updatedAt: val.updatedAt || 0
+        };
+        var sig = normStr(item.name) + "_" + item.category;
+        if (!dedupMap[sig] || item.updatedAt >= dedupMap[sig].updatedAt) {
+          dedupMap[sig] = item;
+        }
+      }
+
+      var list = [];
+      var sigKeys = Object.keys(dedupMap);
+      for (var j = 0; j < sigKeys.length; j++) {
+        list.push(dedupMap[sigKeys[j]]);
+      }
+
+      list.sort(function (a, b) { return b.marks - a.marks; });
+
+      var catCounts = {};
+      var c165 = 0, c160 = 0, c150 = 0;
+      for (var k = 0; k < list.length; k++) {
+        var c = list[k];
+        c.overallRank = k + 1;
+        catCounts[c.category] = (catCounts[c.category] || 0) + 1;
+        c.catRank = catCounts[c.category];
+        if (c.marks >= 165) c165++;
+        if (c.marks >= 160) c160++;
+        if (c.marks >= 150) c150++;
+      }
+
+      allCandidates = list;
+      document.getElementById("totalBadge").innerText = list.length + " Candidates";
+      document.getElementById("stat165").innerText = c165;
+      document.getElementById("stat160").innerText = c160;
+      document.getElementById("stat150").innerText = c150;
+      document.getElementById("statMax").innerText = list.length > 0 ? list[0].marks.toFixed(2) : "0";
+
+      renderTable();
+
+      if (lastSubmittedKey) {
+        for (var m = 0; m < list.length; m++) {
+          if (list[m].id === lastSubmittedKey) {
+            var me = list[m];
+            document.getElementById("myRankBox").classList.remove("hidden");
+            document.getElementById("myOverallRank").innerText = "#" + me.overallRank;
+            document.getElementById("myCatRank").innerText = "#" + me.catRank;
+            document.getElementById("myCatLabel").innerText = me.category + " Rank";
+            document.getElementById("myScoreDisplay").innerText = me.marks.toFixed(2);
+            break;
+          }
+        }
+      }
+    }
+
+    document.getElementById("scoreForm").addEventListener("submit", function (e) {
+      e.preventDefault();
+      var btn = document.getElementById("submitBtn");
+      btn.disabled = true;
+      btn.innerText = "Saving...";
+
+      var name = document.getElementById("name").value.trim();
+      var category = document.getElementById("category").value;
+      var subCategory = document.getElementById("subCategory").value;
+      var marks = parseFloat(document.getElementById("marks").value);
+      var cleanName = normStr(name);
+
+      var targetKey = "cand_" + cleanName + "_" + category.toLowerCase();
+      var dbKeys = Object.keys(rawDbData);
+      for (var i = 0; i < dbKeys.length; i++) {
+        var k = dbKeys[i];
+        if (rawDbData[k] && normStr(rawDbData[k].name) === cleanName && (rawDbData[k].category || "").toUpperCase() === category.toUpperCase()) {
+          targetKey = k;
+          break;
+        }
+      }
+
+      var xhr = new XMLHttpRequest();
+      xhr.open("PUT", DB_BASE + "/" + encodeURIComponent(targetKey) + ".json", true);
+      xhr.setRequestHeader("Content-Type", "application/json");
+      xhr.onreadystatechange = function () {
+        if (xhr.readyState === 4) {
+          if (xhr.status >= 200 && xhr.status < 300) {
+            lastSubmittedKey = targetKey;
+            try { localStorage.setItem("jw_last_key", targetKey); } catch (err) {}
+            btn.innerText = "Score Saved! ✓";
+            loadCandidates();
+            setTimeout(function () { btn.disabled = false; btn.innerText = "Add / Update My Score"; }, 1500);
+          } else {
+            alert("Save Error (HTTP " + xhr.status + ")");
+            btn.disabled = false;
+            btn.innerText = "Add / Update My Score";
+          }
+        }
+      };
+      xhr.send(JSON.stringify({ name: name, category: category, subCategory: subCategory, marks: marks, updatedAt: new Date().getTime() }));
+    });
+
+    window.deleteEntry = function (key, name) {
+      if (!isAdmin) return;
+      if (!confirm('Kya aap "' + name + '" ki entry delete karna chahte hain?')) return;
+      var xhr = new XMLHttpRequest();
+      xhr.open("DELETE", DB_BASE + "/" + encodeURIComponent(key) + ".json", true);
+      xhr.onreadystatechange = function () {
+        if (xhr.readyState === 4) {
+          if (xhr.status >= 200 && xhr.status < 300) {
+            loadCandidates();
+          } else {
+            alert("Delete failed (HTTP " + xhr.status + ")");
+          }
+        }
+      };
+      xhr.send();
+    };
+
+    function escapeHtml(text) {
+      var d = document.createElement("div");
+      d.textContent = text;
+      return d.innerHTML;
+    }
+
+    function renderTable() {
+      var tbody = document.getElementById("leaderboardBody");
+      var filterCat = document.getElementById("filterCategory").value;
+      var search = document.getElementById("searchInput").value.toLowerCase().trim();
+
+      var filtered = [];
+      for (var i = 0; i < allCandidates.length; i++) {
+        var c = allCandidates[i];
+        var matchCat = filterCat === "ALL" || c.category === filterCat;
+        var matchSearch = !search || c.name.toLowerCase().indexOf(search) !== -1;
+        if (matchCat && matchSearch) filtered.push(c);
+      }
+
+      if (filtered.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="6" class="status-msg">Koi entry nahi mili!</td></tr>';
+        return;
+      }
+
+      var rowsHtml = [];
+      for (var j = 0; j < filtered.length; j++) {
+        var item = filtered[j];
+        var isMe = item.id === lastSubmittedKey;
+        var sub = item.subCategory && item.subCategory !== "None" ? '<div style="font-size:10px; color:#fcd34d;">' + escapeHtml(item.subCategory) + '</div>' : "";
+        var delBtn = "";
+        if (isAdmin) {
+          var safeName = escapeHtml(item.name).replace(/'/g, "\'");
+          delBtn = '<td style="text-align:right;"><button type="button" class="btn-del" onclick="deleteEntry('' + item.id + '', '' + safeName + '')">Delete</button></td>';
+        }
+        rowsHtml.push(
+          '<tr class="' + (isMe ? 'me-row' : '') + '">' +
+          '<td style="font-weight:700; color:#fff;">#' + item.overallRank + '</td>' +
+          '<td style="font-weight:600; color:#34d399;">' + escapeHtml(item.category) + ' #' + item.catRank + '</td>' +
+          '<td style="font-weight:500; color:#f3f4f6;">' + escapeHtml(item.name) + (isMe ? ' <span style="font-size:10px; background:#4f46e5; padding:1px 5px; border-radius:4px;">You</span>' : '') + '</td>' +
+          '<td style="color:#d1d5db;">' + escapeHtml(item.category) + sub + '</td>' +
+          '<td style="text-align:right; font-weight:700; color:#a5b4fc;">' + item.marks.toFixed(2) + '</td>' +
+          delBtn +
+          '</tr>'
+        );
+      }
+      tbody.innerHTML = rowsHtml.join("");
+    }
+
+    document.getElementById("downloadCsvBtn").addEventListener("click", function () {
+      if (!allCandidates.length) return;
+      var rows = ["Overall Rank,Category Rank,Name,Category,Sub-Category,Marks"];
+      for (var i = 0; i < allCandidates.length; i++) {
+        var c = allCandidates[i];
+        rows.push([c.overallRank, c.category + " #" + c.catRank, '"' + (c.name || "").replace(/"/g, '""') + '"', c.category, c.subCategory || "None", c.marks.toFixed(2)].join(","));
+      }
+      var blob = new Blob([rows.join("\n")], { type: "text/csv;charset=utf-8;" });
+      var a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = "DSSSB_Jail_Warder_Rank_List.csv";
+      a.click();
+    });
+
+    document.getElementById("refreshBtn").addEventListener("click", loadCandidates);
+    document.getElementById("filterCategory").addEventListener("change", renderTable);
+    document.getElementById("searchInput").addEventListener("input", renderTable);
+
+    loadCandidates();
+    setInterval(loadCandidates, 25000);
+  </script>
+</body>
+</html>
