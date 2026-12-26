@@ -1,0 +1,390 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DSSSB Jail Warder (15/25) — Live Rank Leaderboard</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    body { background-color: #0b0f19; color: #f3f4f6; font-family: system-ui, -apple-system, sans-serif; }
+    .card-bg { background-color: #13192b; border: 1px solid #1f2942; }
+    .input-bg { background-color: #0d1220; border: 1px solid #283452; color: #ffffff; }
+    .input-bg:focus { outline: none; border-color: #6366f1; }
+  </style>
+</head>
+<body class="min-h-screen pb-12">
+
+  <header class="bg-[#111625] border-b border-gray-800 sticky top-0 z-20">
+    <div class="max-w-3xl mx-auto px-4 py-4 flex items-center justify-between">
+      <div>
+        <h1 class="text-lg sm:text-xl font-bold text-white">DSSSB Jail Warder (15/25)</h1>
+        <p class="text-xs text-indigo-400">Live Overall & Category Rank Leaderboard</p>
+      </div>
+      <span id="totalBadge" class="bg-indigo-600/20 text-indigo-300 border border-indigo-500/30 text-xs font-semibold px-3 py-1 rounded-full">
+        Loading...
+      </span>
+    </div>
+  </header>
+
+  <main class="max-w-3xl mx-auto px-4 mt-6 space-y-6">
+    <section class="card-bg rounded-2xl p-5 shadow-xl">
+      <div class="flex items-center justify-between border-b border-gray-800 pb-3 mb-4">
+        <h2 class="text-sm font-semibold uppercase tracking-wider text-gray-300">Add / Update Your Score</h2>
+        <span class="text-[11px] text-emerald-400 bg-emerald-950/60 px-2 py-0.5 rounded border border-emerald-800/50">Duplicate-Free</span>
+      </div>
+
+      <form id="scoreForm" class="space-y-4">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <label class="block text-xs font-medium text-gray-300 mb-1">Category *</label>
+            <select id="category" required class="w-full input-bg rounded-xl px-3.5 py-2.5 text-sm">
+              <option value="UR">UR (General)</option>
+              <option value="EWS">EWS</option>
+              <option value="OBC">OBC (Delhi)</option>
+              <option value="SC">SC</option>
+              <option value="ST">ST</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-gray-300 mb-1">Sub-Category</label>
+            <select id="subCategory" class="w-full input-bg rounded-xl px-3.5 py-2.5 text-sm">
+              <option value="None">None</option>
+              <option value="Sports Person">Sports Person</option>
+              <option value="Ex-Serviceman">Ex-Serviceman (ExSM)</option>
+            </select>
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-medium text-gray-300 mb-1">Candidate Name *</label>
+          <input type="text" id="name" required placeholder="e.g. Amit Kumar" class="w-full input-bg rounded-xl px-3.5 py-2.5 text-sm" />
+        </div>
+
+        <div>
+          <label class="block text-xs font-medium text-gray-300 mb-1">Normalized Marks (Out of 200) *</label>
+          <input type="number" step="0.01" min="60" max="200" id="marks" required placeholder="e.g. 166.25" class="w-full input-bg rounded-xl px-3.5 py-2.5 text-sm" />
+          <p class="text-[11px] text-gray-400 mt-1">Agar aapka naam pehle se list mein hai, to naya record banne ke bajay wahi update hoga.</p>
+        </div>
+
+        <button type="submit" id="submitBtn" class="w-full bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-500 hover:to-purple-500 text-white font-semibold py-3 rounded-xl shadow-lg transition text-sm">
+          Add / Update My Score
+        </button>
+      </form>
+
+      <div id="myRankBox" class="hidden mt-4 p-4 rounded-xl bg-indigo-950/50 border border-indigo-500/40">
+        <p class="text-xs text-indigo-300 font-medium mb-2">Aapki Current Live Rank:</p>
+        <div class="grid grid-cols-3 gap-2 text-center">
+          <div class="bg-[#0d1220] p-2.5 rounded-lg">
+            <div id="myOverallRank" class="text-lg font-bold text-white">#-</div>
+            <div class="text-[11px] text-gray-400">Overall Rank</div>
+          </div>
+          <div class="bg-[#0d1220] p-2.5 rounded-lg">
+            <div id="myCatRank" class="text-lg font-bold text-emerald-400">#-</div>
+            <div class="text-[11px] text-gray-400">Category Rank</div>
+          </div>
+          <div class="bg-[#0d1220] p-2.5 rounded-lg">
+            <div id="myScoreDisplay" class="text-lg font-bold text-amber-400">-</div>
+            <div class="text-[11px] text-gray-400">Marks</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="card-bg rounded-2xl p-5 shadow-xl">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
+        <div>
+          <h2 class="text-base font-bold text-white">Jail Warder Live Leaderboard</h2>
+          <p class="text-xs text-gray-400">Overall Rank aur Category Rank dono live calculate hote hain.</p>
+        </div>
+        <div class="flex flex-wrap gap-2">
+          <button id="downloadCsvBtn" type="button" class="hidden bg-emerald-600 hover:bg-emerald-500 text-white font-semibold px-3 py-1.5 rounded-lg text-xs shadow transition flex items-center gap-1">
+            ⬇ Download CSV
+          </button>
+          <select id="filterCategory" class="input-bg rounded-lg px-2.5 py-1.5 text-xs">
+            <option value="ALL">All Categories</option>
+            <option value="UR">UR</option>
+            <option value="EWS">EWS</option>
+            <option value="OBC">OBC</option>
+            <option value="SC">SC</option>
+            <option value="ST">ST</option>
+          </select>
+          <input type="text" id="searchInput" placeholder="Search Name..." class="input-bg rounded-lg px-3 py-1.5 text-xs w-36 sm:w-40" />
+        </div>
+      </div>
+
+      <div class="grid grid-cols-4 gap-2 mb-4 text-center text-xs">
+        <div class="bg-[#0d1220] p-2 rounded-lg border border-gray-800">
+          <span class="text-gray-400 block text-[10px]">165+ Marks</span>
+          <span id="stat165" class="font-bold text-emerald-400">0</span>
+        </div>
+        <div class="bg-[#0d1220] p-2 rounded-lg border border-gray-800">
+          <span class="text-gray-400 block text-[10px]">160+ Marks</span>
+          <span id="stat160" class="font-bold text-indigo-400">0</span>
+        </div>
+        <div class="bg-[#0d1220] p-2 rounded-lg border border-gray-800">
+          <span class="text-gray-400 block text-[10px]">150+ Marks</span>
+          <span id="stat150" class="font-bold text-amber-400">0</span>
+        </div>
+        <div class="bg-[#0d1220] p-2 rounded-lg border border-gray-800">
+          <span class="text-gray-400 block text-[10px]">Highest</span>
+          <span id="statMax" class="font-bold text-rose-400">0</span>
+        </div>
+      </div>
+
+      <div class="overflow-x-auto">
+        <table class="w-full text-left border-collapse">
+          <thead>
+            <tr class="border-b border-gray-800 text-[11px] uppercase text-gray-400">
+              <th class="py-2.5 px-2">Rank</th>
+              <th class="py-2.5 px-2">Cat Rank</th>
+              <th class="py-2.5 px-2">Candidate</th>
+              <th class="py-2.5 px-2">Category</th>
+              <th class="py-2.5 px-2 text-right">Marks</th>
+            </tr>
+          </thead>
+          <tbody id="leaderboardBody" class="divide-y divide-gray-800/60 text-xs sm:text-sm">
+            <tr><td colspan="5" class="py-8 text-center text-gray-500">Data load ho raha hai...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+    import { getDatabase, ref, set, update, onValue } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
+
+    const urlParams = new URLSearchParams(window.location.search);
+    if (urlParams.get("admin") === "1") {
+      document.getElementById("downloadCsvBtn").classList.remove("hidden");
+    }
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyAcbUSMwM9EemJ9COsFQLsdgPDNUXF_9E4",
+      authDomain: "dsssb-jail-warder.firebaseapp.com",
+      databaseURL: "https://dsssb-jail-warder-default-rtdb.firebaseio.com",
+      projectId: "dsssb-jail-warder",
+      storageBucket: "dsssb-jail-warder.firebasestorage.app",
+      messagingSenderId: "438559635870",
+      appId: "1:438559635870:web:cb7d03737e2d31546bbe8f",
+      measurementId: "G-75BN6M6RTB"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const db = getDatabase(app);
+    const candidatesRef = ref(db, "candidates");
+
+    let allCandidates = [];
+    let lastSubmittedId = localStorage.getItem("jw_last_id") || "";
+
+    function normalizeName(str) {
+      return (str || "").toLowerCase().replace(/[^a-z0-9]/g, "");
+    }
+
+    function normalizeCat(cat) {
+      const c = (cat || "").toUpperCase().trim();
+      if (c === "GENERAL" || c === "GEN") return "UR";
+      return c;
+    }
+
+    function makeKey(name, category) {
+      const clean = (name + "_" + category).toLowerCase().replace(/[^a-z0-9]/g, "_");
+      return "cand_" + clean;
+    }
+
+    document.getElementById("scoreForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const btn = document.getElementById("submitBtn");
+      btn.disabled = true;
+      btn.innerText = "Checking & Saving...";
+
+      const name = document.getElementById("name").value.trim().replace(/\s+/g, " ");
+      const category = normalizeCat(document.getElementById("category").value);
+      const subCategory = document.getElementById("subCategory").value;
+      const marks = parseFloat(document.getElementById("marks").value);
+
+      if (!name || isNaN(marks)) {
+        alert("Kripya sahi Name aur Marks daalein.");
+        btn.disabled = false;
+        btn.innerText = "Add / Update My Score";
+        return;
+      }
+
+      const normInputName = normalizeName(name);
+
+      // Check if candidate already exists (either in seed_XXXX or cand_XXXX)
+      const existingMatch = allCandidates.find(c =>
+        normalizeName(c.name) === normInputName && normalizeCat(c.category) === category
+      );
+
+      const targetKey = existingMatch ? existingMatch.id : makeKey(name, category);
+
+      try {
+        await update(ref(db, "candidates/" + targetKey), {
+          name: name,
+          category: category,
+          subCategory: subCategory,
+          marks: marks,
+          updatedAt: Date.now()
+        });
+
+        lastSubmittedId = targetKey;
+        localStorage.setItem("jw_last_id", targetKey);
+        btn.innerText = existingMatch ? "Existing Score Updated! ✓" : "New Score Saved! ✓";
+        setTimeout(() => {
+          btn.disabled = false;
+          btn.innerText = "Add / Update My Score";
+        }, 2000);
+      } catch (err) {
+        alert("Save Error: " + err.message);
+        btn.disabled = false;
+        btn.innerText = "Add / Update My Score";
+      }
+    });
+
+    onValue(candidatesRef, (snapshot) => {
+      const data = snapshot.val();
+      const rawList = [];
+      if (data) {
+        Object.keys(data).forEach((key) => {
+          const item = data[key];
+          if (item && item.name && typeof item.marks === "number") {
+            rawList.push({
+              id: key,
+              ...item,
+              category: normalizeCat(item.category)
+            });
+          }
+        });
+      }
+
+      // Deduplicate automatically on display by (Normalized Name + Category), keeping highest marks or newest
+      const dedupMap = new Map();
+      rawList.forEach((item) => {
+        const sig = normalizeName(item.name) + "|" + item.category;
+        if (!dedupMap.has(sig)) {
+          dedupMap.set(sig, item);
+        } else {
+          const prev = dedupMap.get(sig);
+          // Prefer user-updated entry or higher marks
+          if ((item.updatedAt || 0) > (prev.updatedAt || 0) || item.marks > prev.marks) {
+            dedupMap.set(sig, item);
+          }
+        }
+      });
+
+      const list = Array.from(dedupMap.values());
+      list.sort((a, b) => b.marks - a.marks);
+
+      const catCounts = {};
+      list.forEach((item, index) => {
+        item.overallRank = index + 1;
+        catCounts[item.category] = (catCounts[item.category] || 0) + 1;
+        item.catRank = catCounts[item.category];
+      });
+
+      allCandidates = list;
+      updateStats();
+      renderTable();
+      updateMyRankCard();
+    }, (error) => {
+      alert("Database Load Error: " + error.message);
+    });
+
+    function updateStats() {
+      const total = allCandidates.length;
+      document.getElementById("totalBadge").innerText = `${total} Candidates`;
+      document.getElementById("stat165").innerText = allCandidates.filter(c => c.marks >= 165).length;
+      document.getElementById("stat160").innerText = allCandidates.filter(c => c.marks >= 160).length;
+      document.getElementById("stat150").innerText = allCandidates.filter(c => c.marks >= 150).length;
+      document.getElementById("statMax").innerText = total > 0 ? allCandidates[0].marks.toFixed(2) : "0";
+    }
+
+    function updateMyRankCard() {
+      if (!lastSubmittedId) return;
+      const me = allCandidates.find(c => c.id === lastSubmittedId);
+      if (me) {
+        document.getElementById("myRankBox").classList.remove("hidden");
+        document.getElementById("myOverallRank").innerText = `#${me.overallRank}`;
+        document.getElementById("myCatRank").innerText = `#${me.catRank}`;
+        document.getElementById("myCatLabel").innerText = `${me.category} Rank`;
+        document.getElementById("myScoreDisplay").innerText = me.marks.toFixed(2);
+      }
+    }
+
+    function escapeHtml(text) {
+      const div = document.createElement("div");
+      div.textContent = text || "";
+      return div.innerHTML;
+    }
+
+    function renderTable() {
+      const tbody = document.getElementById("leaderboardBody");
+      const filterCat = document.getElementById("filterCategory").value;
+      const search = document.getElementById("searchInput").value.toLowerCase().trim();
+
+      const filtered = allCandidates.filter(c => {
+        const matchCat = filterCat === "ALL" || c.category === filterCat;
+        const matchSearch = !search || c.name.toLowerCase().includes(search);
+        return matchCat && matchSearch;
+      });
+
+      if (filtered.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="5" class="py-8 text-center text-gray-500">Koi entry nahi mili!</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = filtered.map(c => {
+        const isMe = c.id === lastSubmittedId;
+        const rowClass = isMe ? "bg-indigo-950/40" : "hover:bg-gray-800/30";
+        const subBadge = c.subCategory && c.subCategory !== "None"
+          ? `<span class="text-[10px] text-amber-300 block">${escapeHtml(c.subCategory)}</span>` : "";
+
+        return `
+          <tr class="${rowClass}">
+            <td class="py-3 px-2 font-bold text-white">#${c.overallRank}</td>
+            <td class="py-3 px-2 text-emerald-400 font-semibold">${escapeHtml(c.category)} #${c.catRank}</td>
+            <td class="py-3 px-2 font-medium text-gray-100">
+              ${escapeHtml(c.name)} ${isMe ? '<span class="text-[10px] bg-indigo-600 px-1.5 py-0.5 rounded ml-1">You</span>' : ''}
+            </td>
+            <td class="py-3 px-2">
+              <span class="px-2 py-0.5 rounded text-[11px] font-medium bg-gray-800 text-gray-200">${escapeHtml(c.category)}</span>
+              ${subBadge}
+            </td>
+            <td class="py-3 px-2 text-right font-bold text-amber-300">${c.marks.toFixed(2)}</td>
+          </tr>
+        `;
+      }).join("");
+    }
+
+    document.getElementById("downloadCsvBtn").addEventListener("click", () => {
+      if (allCandidates.length === 0) {
+        alert("Download karne ke liye abhi koi data nahi hai.");
+        return;
+      }
+      const headers = ["Overall Rank", "Category Rank", "Candidate Name", "Category", "Sub-Category", "Normalized Marks"];
+      const rows = allCandidates.map(c => [
+        c.overallRank,
+        `${c.category} #${c.catRank}`,
+        `"${(c.name || "").replace(/"/g, '""')}"`,
+        c.category,
+        c.subCategory || "None",
+        c.marks.toFixed(2)
+      ]);
+      const csvContent = [headers.join(","), ...rows.map(r => r.join(","))].join("\n");
+      const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `DSSSB_Jail_Warder_Rank_List_${allCandidates.length}.csv`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    });
+
+    document.getElementById("filterCategory").addEventListener("change", renderTable);
+    document.getElementById("searchInput").addEventListener("input", renderTable);
+  </script>
+</body>
+</html>
